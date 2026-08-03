@@ -85,14 +85,35 @@ Importe o repositório em [vercel.com/new](https://vercel.com/new) e configure a
 | `DATABASE_AUTH_TOKEN` | o token do passo 1 |
 | `TRIP_NAME` | o nome da viagem |
 
-**3. Prepare o schema**
+Pronto: cada `git push` publica uma nova versão. Mande o link e a senha no grupo — cada pessoa
+digita a senha uma vez por celular e fica conectada por 30 dias.
+
+**3. Schema do banco**
+
+Não precisa fazer nada: o app aplica as migrações sozinho no primeiro acesso (`ensureSchema()` em
+`src/server/db.ts`), e elas são idempotentes.
+
+Se quiser aplicar antes, por conta própria:
 
 ```bash
 DATABASE_URL="libsql://..." DATABASE_AUTH_TOKEN="..." npm run db:migrate
 ```
 
-Cada `git push` publica uma nova versão. Mande o link e a senha no grupo — cada pessoa digita a
-senha uma vez por celular e fica conectada por 30 dias.
+**4. Opcional — descobrir erro de schema antes dos seus amigos**
+
+O workflow [`migrate.yml`](.github/workflows/migrate.yml) roda a migração no GitHub sempre que o
+schema muda. Sem ele, um erro de migração só apareceria quando a primeira pessoa abrisse o app e
+levasse um 500 — com ele, o commit fica vermelho e você fica sabendo antes.
+
+Para ligar, cadastre em **Settings → Secrets and variables → Actions** os dois secrets:
+
+| Secret | Valor |
+|---|---|
+| `DATABASE_URL` | a mesma URL `libsql://…` do passo 1 |
+| `DATABASE_AUTH_TOKEN` | o mesmo token do passo 1 |
+
+Sem esses secrets o workflow falha de propósito, em vez de migrar um arquivo local descartável e
+passar verde sem ter feito nada.
 
 ### E o GitHub Pages?
 
