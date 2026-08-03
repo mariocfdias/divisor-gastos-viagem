@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Banco local (SQLite em arquivo) — nunca versionar dados de viagem
+data/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Segredos: só .env.example é versionado
+.env
+.env.local
+.env*.local
+
+.DS_Store
+.vercel/
+coverage/
