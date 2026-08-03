@@ -71,9 +71,35 @@ export const expenseInputSchema = z.object({
     .transform((ids) => [...new Set(ids)]),
 })
 
+/**
+ * Pagamento já feito (spec 013).
+ *
+ * Sem trava de valor: é permitido registrar mais do que a dívida sugerida —
+ * "arredonda pra R$ 150 e esquece" acontece o tempo todo, e o acerto lida com
+ * o saldo invertido normalmente.
+ */
+export const settlementInputSchema = z
+  .object({
+    fromParticipantId: z.string().min(1, 'Informe quem pagou'),
+    toParticipantId: z.string().min(1, 'Informe quem recebeu'),
+    amountCents: amountCentsSchema,
+    paidAt: isoDateSchema,
+    note: z
+      .string()
+      .max(200)
+      .nullish()
+      .default(null)
+      .transform((value) => value?.trim() || null),
+  })
+  .refine((input) => input.fromParticipantId !== input.toParticipantId, {
+    message: 'Quem paga e quem recebe precisam ser pessoas diferentes',
+    path: ['toParticipantId'],
+  })
+
 export const loginInputSchema = z.object({
   password: z.string().min(1, 'Informe a senha'),
 })
 
 export type ParticipantInput = z.infer<typeof participantInputSchema>
 export type ExpenseInput = z.infer<typeof expenseInputSchema>
+export type SettlementInput = z.infer<typeof settlementInputSchema>

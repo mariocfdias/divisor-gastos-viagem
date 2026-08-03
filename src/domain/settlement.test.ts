@@ -9,6 +9,8 @@ function balance(id: string, name: string, balanceCents: number): Balance {
     name,
     paidCents: Math.max(balanceCents, 0),
     owedCents: Math.max(-balanceCents, 0),
+    settlementsPaidCents: 0,
+    settlementsReceivedCents: 0,
     balanceCents,
   }
 }

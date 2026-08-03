@@ -88,11 +88,13 @@ resto.
 
 ## Fora de escopo
 
-- Marcar uma transferência como já paga — [`backlog/013`](../backlog/013-registro-de-acertos-pagos.md).
+- Marcar uma transferência como já paga — implementado na
+  [spec 013](../013-registro-de-acertos-pagos/spec.md).
 - Gerar link de pagamento, QR Code PIX ou copia-e-cola — depende de guardar chave PIX do
   participante, hoje [fora de escopo da 001](../001-participantes/spec.md#fora-de-escopo).
 - Preferências de acerto ("prefiro pagar a Ana") ou restrições entre pessoas.
-- Acerto parcial no meio da viagem — cobre-se com [`backlog/013`](../backlog/013-registro-de-acertos-pagos.md).
+- Acerto parcial no meio da viagem — coberto pela
+  [spec 013](../013-registro-de-acertos-pagos/spec.md).
 - Compartilhar o resultado por WhatsApp — relacionado a [`backlog/011`](../backlog/011-export-csv-pdf.md).
 
 ## Critérios de aceite

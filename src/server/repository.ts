@@ -8,9 +8,14 @@ import type {
   Expense,
   Participant,
   PaymentMethod,
+  Settlement,
   Trip,
 } from '@/domain/types'
-import type { ExpenseInput, ParticipantInput } from '@/domain/schemas'
+import type {
+  ExpenseInput,
+  ParticipantInput,
+  SettlementInput,
+} from '@/domain/schemas'
 import { getDb } from './db'
 import { badRequest, conflict, notFound } from './errors'
 
@@ -40,6 +45,19 @@ function toParticipant(row: Row): Participant {
     id: String(row.id),
     tripId: String(row.trip_id),
     name: String(row.name),
+    createdAt: String(row.created_at),
+  }
+}
+
+function toSettlement(row: Row): Settlement {
+  return {
+    id: String(row.id),
+    tripId: String(row.trip_id),
+    fromParticipantId: String(row.from_participant_id),
+    toParticipantId: String(row.to_participant_id),
+    amountCents: Number(row.amount_cents),
+    paidAt: String(row.paid_at),
+    note: row.note === null ? null : String(row.note),
     createdAt: String(row.created_at),
   }
 }
@@ -163,7 +181,7 @@ export async function deleteParticipant(tripId: string, id: string): Promise<voi
   if (participant.rows.length === 0) throw notFound('Participante não encontrado.')
   const name = String(participant.rows[0].name)
 
-  const [paidResult, sharedResult] = await Promise.all([
+  const [paidResult, sharedResult, settledResult] = await Promise.all([
     db.execute({
       sql: 'SELECT COUNT(*) AS total FROM expenses WHERE payer_id = ?',
       args: [id],
@@ -172,12 +190,18 @@ export async function deleteParticipant(tripId: string, id: string): Promise<voi
       sql: 'SELECT COUNT(*) AS total FROM expense_shares WHERE participant_id = ?',
       args: [id],
     }),
+    db.execute({
+      sql: `SELECT COUNT(*) AS total FROM settlements
+            WHERE from_participant_id = ? OR to_participant_id = ?`,
+      args: [id, id],
+    }),
   ])
 
   const paidCount = Number(paidResult.rows[0].total)
   const sharedCount = Number(sharedResult.rows[0].total)
+  const settledCount = Number(settledResult.rows[0].total)
 
-  if (paidCount > 0 || sharedCount > 0) {
+  if (paidCount > 0 || sharedCount > 0 || settledCount > 0) {
     const motivos: string[] = []
     if (paidCount > 0) {
       motivos.push(`pagou ${paidCount} ${paidCount === 1 ? 'gasto' : 'gastos'}`)
@@ -187,10 +211,18 @@ export async function deleteParticipant(tripId: string, id: string): Promise<voi
         `participa do rateio de ${sharedCount} ${sharedCount === 1 ? 'gasto' : 'gastos'}`,
       )
     }
+    // Pagamento registrado é vínculo como qualquer outro (spec 013): remover
+    // deixaria a linha de settlements apontando para alguém que não existe.
+    if (settledCount > 0) {
+      motivos.push(
+        `tem ${settledCount} ${settledCount === 1 ? 'pagamento registrado' : 'pagamentos registrados'} no acerto`,
+      )
+    }
+    // "registros" e não "gastos": o vínculo pode ser um pagamento do acerto.
     // Frase sem particípio de gênero: não dá para saber o de cada nome.
     throw conflict(
       `Não é possível remover ${name}: ${motivos.join(' e ')}. ` +
-        'Exclua ou edite esses gastos primeiro.',
+        'Exclua ou edite esses registros primeiro.',
     )
   }
 
@@ -384,4 +416,74 @@ export async function deleteExpense(tripId: string, id: string): Promise<void> {
   )
 
   if (expenseResult.rowsAffected === 0) throw notFound('Gasto não encontrado.')
+}
+
+// ------------------------------------------------------------------ pagamentos
+
+/** Pagamentos do mais recente para o mais antigo (RF-013-06). */
+export async function listSettlements(tripId: string): Promise<Settlement[]> {
+  const db = await getDb()
+  const result = await db.execute({
+    sql: `SELECT * FROM settlements
+          WHERE trip_id = ?
+          ORDER BY paid_at DESC, created_at DESC`,
+    args: [tripId],
+  })
+  return result.rows.map(toSettlement)
+}
+
+export async function createSettlement(
+  tripId: string,
+  input: SettlementInput,
+): Promise<Settlement> {
+  const participants = await listParticipants(tripId)
+  const known = new Set(participants.map((p) => p.id))
+
+  if (!known.has(input.fromParticipantId)) {
+    throw badRequest('Quem pagou precisa ser um participante desta viagem.')
+  }
+  if (!known.has(input.toParticipantId)) {
+    throw badRequest('Quem recebeu precisa ser um participante desta viagem.')
+  }
+
+  const settlement: Settlement = {
+    id: newId(),
+    tripId,
+    fromParticipantId: input.fromParticipantId,
+    toParticipantId: input.toParticipantId,
+    amountCents: input.amountCents,
+    paidAt: input.paidAt,
+    note: input.note,
+    createdAt: now(),
+  }
+
+  const db = await getDb()
+  await db.execute({
+    sql: `INSERT INTO settlements
+            (id, trip_id, from_participant_id, to_participant_id,
+             amount_cents, paid_at, note, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      settlement.id,
+      tripId,
+      settlement.fromParticipantId,
+      settlement.toParticipantId,
+      settlement.amountCents,
+      settlement.paidAt,
+      settlement.note,
+      settlement.createdAt,
+    ],
+  })
+
+  return settlement
+}
+
+/** Exclui um pagamento, revertendo seu efeito nos saldos (RF-013-07). */
+export async function deleteSettlement(tripId: string, id: string): Promise<void> {
+  const db = await getDb()
+  const result = await db.execute({
+    sql: 'DELETE FROM settlements WHERE id = ? AND trip_id = ?',
+    args: [id, tripId],
+  })
+  if (result.rowsAffected === 0) throw notFound('Pagamento não encontrado.')
 }

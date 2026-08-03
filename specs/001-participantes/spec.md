@@ -42,11 +42,16 @@ inteiro em volta da mesa.
 
 **Remoção (RF-001-04, RF-001-07)**
 
-Um participante está vinculado quando é o **pagador** de algum gasto ou aparece no **rateio** de
-algum gasto. Nesses casos a remoção é recusada com HTTP 409 e uma mensagem que diz qual é o vínculo:
+Um participante está vinculado quando é o **pagador** de algum gasto, aparece no **rateio** de algum
+gasto, ou está em um **pagamento registrado** no acerto
+([spec 013](../013-registro-de-acertos-pagos/spec.md)). Nesses casos a remoção é recusada com HTTP
+409 e uma mensagem que diz qual é o vínculo:
 
-> "Ana não pode ser removida: ela pagou 3 gastos e participa do rateio de outros 5. Exclua ou edite
-> esses gastos primeiro."
+> "Não é possível remover Ana: pagou 3 gastos e participa do rateio de 5 gastos. Exclua ou edite
+> esses registros primeiro."
+
+A frase evita particípio com gênero ("removida"/"removido"): o app só conhece o nome da pessoa, não
+seu gênero, e errar isso em toda mensagem de erro é um defeito, não um detalhe.
 
 **Por que não remover em cascata:** apagar a pessoa junto com os gastos dela destruiria o histórico
 financeiro e alteraria silenciosamente o saldo de todo mundo. Uma remoção que muda quanto os outros

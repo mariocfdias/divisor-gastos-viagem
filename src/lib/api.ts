@@ -6,13 +6,18 @@
  * login (RF-006-08).
  */
 
-import type { ExpenseInput, ParticipantInput } from '@/domain/schemas'
-import type { Expense, Participant, Trip } from '@/domain/types'
+import type {
+  ExpenseInput,
+  ParticipantInput,
+  SettlementInput,
+} from '@/domain/schemas'
+import type { Expense, Participant, Settlement, Trip } from '@/domain/types'
 
 export interface TripState {
   trip: Trip
   participants: Participant[]
   expenses: Expense[]
+  settlements: Settlement[]
 }
 
 export class ApiError extends Error {
@@ -89,6 +94,15 @@ export const api = {
 
   deleteExpense: (id: string) =>
     request<{ ok: true }>(`/api/expenses/${id}`, { method: 'DELETE' }),
+
+  createSettlement: (input: SettlementInput) =>
+    request<{ settlement: Settlement }>('/api/settlements', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  deleteSettlement: (id: string) =>
+    request<{ ok: true }>(`/api/settlements/${id}`, { method: 'DELETE' }),
 
   login: (password: string) =>
     request<{ ok: true }>('/api/auth/login', {

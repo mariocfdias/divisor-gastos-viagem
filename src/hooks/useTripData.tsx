@@ -19,7 +19,13 @@ import {
   type ReactNode,
 } from 'react'
 import { computeTripSummary } from '@/domain/summary'
-import type { Expense, Participant, Trip, TripSummary } from '@/domain/types'
+import type {
+  Expense,
+  Participant,
+  Settlement,
+  Trip,
+  TripSummary,
+} from '@/domain/types'
 import { api, type TripState } from '@/lib/api'
 
 /** Intervalo de recarga com a aba visível (RF-006-03). */
@@ -29,6 +35,7 @@ interface TripContextValue {
   trip: Trip | null
   participants: Participant[]
   expenses: Expense[]
+  settlements: Settlement[]
   summary: TripSummary
   /** Só na primeira carga: recargas seguintes são silenciosas (RF-006-05). */
   loading: boolean
@@ -43,6 +50,8 @@ const EMPTY_SUMMARY: TripSummary = {
   averagePerParticipantCents: 0,
   balances: [],
   transfers: [],
+  settledCents: 0,
+  remainingCents: 0,
 }
 
 export function TripProvider({ children }: { children: ReactNode }) {
@@ -90,11 +99,15 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const value = useMemo<TripContextValue>(() => {
     const participants = state?.participants ?? []
     const expenses = state?.expenses ?? []
+    const settlements = state?.settlements ?? []
     return {
       trip: state?.trip ?? null,
       participants,
       expenses,
-      summary: state ? computeTripSummary(participants, expenses) : EMPTY_SUMMARY,
+      settlements,
+      summary: state
+        ? computeTripSummary(participants, expenses, settlements)
+        : EMPTY_SUMMARY,
       loading: loading && !loadedOnce.current,
       error,
       refresh,

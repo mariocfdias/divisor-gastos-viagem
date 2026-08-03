@@ -54,7 +54,25 @@ export interface Expense {
   updatedAt: string
 }
 
-/** Saldo de um participante (RF-003-03). */
+/**
+ * Um pagamento já feito entre duas pessoas (spec 013).
+ *
+ * Entidade própria, não uma marcação na transferência sugerida: a sugestão é
+ * derivada dos saldos e muda a cada gasto lançado. O pagamento é o fato.
+ */
+export interface Settlement {
+  id: string
+  tripId: string
+  fromParticipantId: string
+  toParticipantId: string
+  amountCents: number
+  /** ISO-8601. Padrão: momento do registro. */
+  paidAt: string
+  note: string | null
+  createdAt: string
+}
+
+/** Saldo de um participante (RF-003-03, RF-013-03). */
 export interface Balance {
   participantId: string
   name: string
@@ -62,7 +80,14 @@ export interface Balance {
   paidCents: number
   /** Soma das cotas dessa pessoa nos rateios de que participa. */
   owedCents: number
-  /** paidCents - owedCents. Positivo = tem a receber. */
+  /** Quanto essa pessoa já transferiu no acerto. */
+  settlementsPaidCents: number
+  /** Quanto essa pessoa já recebeu no acerto. */
+  settlementsReceivedCents: number
+  /**
+   * paidCents - owedCents + settlementsPaidCents - settlementsReceivedCents.
+   * Positivo = tem a receber.
+   */
   balanceCents: number
 }
 
@@ -75,10 +100,15 @@ export interface Transfer {
   amountCents: number
 }
 
-/** Tudo que as telas precisam, derivado de participantes + gastos. */
+/** Tudo que as telas precisam, derivado de participantes + gastos + pagamentos. */
 export interface TripSummary {
   totalCents: number
   averagePerParticipantCents: number
   balances: Balance[]
+  /** O que ainda falta transferir. */
   transfers: Transfer[]
+  /** Soma dos pagamentos já registrados (RF-013-08). */
+  settledCents: number
+  /** Soma do que as transferências pendentes ainda movimentam (RF-013-08). */
+  remainingCents: number
 }

@@ -8,6 +8,7 @@ quem** — com o menor número possível de transferências.
 - 👥 Dados compartilhados entre todos os celulares do grupo
 - 🔒 Acesso protegido por uma senha única combinada com o grupo
 - 🧮 Divisão por gasto: quem não bebeu não paga a cerveja
+- ✅ Registro de quem já pagou, para o acerto ter memória
 - 💯 Contas que fecham no centavo — sempre
 
 ## Como funciona
@@ -16,7 +17,8 @@ quem** — com o menor número possível de transferências.
 2. **Gastos** — lance descrição, valor, quem pagou, tipo de pagamento e data/hora (já vem com a de
    agora). Marque quem entra no rateio daquele gasto.
 3. **Resumo** — veja o total, a média por pessoa e o saldo de cada um.
-4. **Acerto** — a lista de transferências que zera tudo: "Bruno paga R$ 140,00 para Ana".
+4. **Acerto** — a lista de transferências que zera tudo: "Bruno paga R$ 140,00 para Ana". Quando
+   alguém paga, um toque marca como quitado e os saldos se ajustam.
 
 ## Rodando localmente
 
@@ -122,17 +124,17 @@ ligando requisito → teste → código.
 specs/
   README.md            o processo
   000-visao-geral.md   arquitetura, glossário, modelo de dados e ADRs
-  001…006/             o que está implementado
+  001…006/, 013/       o que está implementado
   backlog/             o que está especificado para depois
 ```
 
 Comece por [`specs/000-visao-geral.md`](specs/000-visao-geral.md).
 
 **Implementado:** participantes · gastos · rateio e saldos · acerto de contas · acesso por senha ·
-sincronização multi-device.
+sincronização multi-device · registro de acertos pagos.
 
 **Especificado no backlog:** múltiplas viagens · PWA e offline · multimoeda · anexo de recibos ·
-export CSV/PDF · categorias e gráficos · registrar acertos pagos · login por pessoa.
+export CSV/PDF · categorias e gráficos · login por pessoa.
 
 ## Arquitetura
 

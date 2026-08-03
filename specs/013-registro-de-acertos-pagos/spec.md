@@ -1,7 +1,6 @@
 # 013 — Registrar acertos já pagos
 
-> **Status:** backlog · **Depende de:** [004](../004-acerto-de-contas/spec.md) · **Custo estimado:**
-> médio · **Prioridade sugerida: a mais alta do backlog**
+> **Status:** implementada · **Depende de:** [004](../004-acerto-de-contas/spec.md)
 
 ## Contexto
 
@@ -50,10 +49,18 @@ embora.
   normalmente pelo acerto, que passa a sugerir o caminho inverso.
 - **Valor > 0** e pagador ≠ recebedor.
 - **Sem confirmação da outra parte:** quem marca é quem está com o app na mão. Confirmação
-  bilateral exigiria identidade individual ([014](014-login-por-pessoa.md)) e travaria o fluxo.
-  Limitação assumida: alguém pode marcar errado — RF-013-07 é o conserto.
+  bilateral exigiria identidade individual ([014](../backlog/014-login-por-pessoa.md)) e travaria o
+  fluxo. Limitação assumida: alguém pode marcar errado — RF-013-07 é o conserto.
 - **Lançar um gasto depois de tudo quitado** simplesmente reabre o acerto, com as novas
   transferências considerando os pagamentos já feitos.
+- **Marcar como pago usa o valor exato da sugestão**, em um toque. Valores diferentes entram pelo
+  pagamento avulso (RF-013-05), que aceita valor livre. Separar os dois evita transformar a ação mais
+  comum — "paguei o que o app mandou" — num formulário.
+- **Progresso (RF-013-08)** = `quitado ÷ (quitado + restante)`, onde `restante` é o total das
+  transferências ainda sugeridas. O denominador **não** é constante: lançar um gasto novo aumenta o
+  que falta, e o progresso recua. Isso é correto — o acerto realmente ficou mais longe.
+- **Pagamento registrado vincula a pessoa:** quem aparece em um pagamento não pode ser removido da
+  viagem, pela mesma razão dos gastos ([RF-001-07](../001-participantes/spec.md)).
 
 ## Fora de escopo
 

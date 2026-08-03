@@ -20,6 +20,7 @@ Este app registra os gastos no momento em que acontecem, direto do celular, e no
 | [004](004-acerto-de-contas/spec.md) | Acerto de contas |
 | [005](005-acesso-por-senha/spec.md) | Acesso por senha compartilhada |
 | [006](006-sincronizacao-multi-device/spec.md) | Sincronização multi-device |
+| [013](013-registro-de-acertos-pagos/spec.md) | Registro de acertos já pagos |
 
 Features especificadas para depois estão em [`backlog/`](backlog/).
 
@@ -34,6 +35,7 @@ Features especificadas para depois estão em [`backlog/`](backlog/).
 | **Cota** | O que cada participante do rateio deve daquele gasto (valor ÷ nº de participantes). |
 | **Saldo** | Por pessoa: `total que pagou − total que deve`. Positivo = tem a receber. |
 | **Acerto** | A lista de transferências que zera todos os saldos. |
+| **Pagamento** | Uma transferência **já feita** entre duas pessoas, registrada no app. |
 
 ## Arquitetura
 
@@ -65,6 +67,8 @@ expenses       (id, trip_id → trips, description, amount_cents, payer_id → p
                 payment_method, occurred_at, notes, created_at, updated_at)
 expense_shares (expense_id → expenses, participant_id → participants,
                 PRIMARY KEY(expense_id, participant_id))
+settlements    (id, trip_id → trips, from_participant_id → participants,
+                to_participant_id → participants, amount_cents, paid_at, note, created_at)
 ```
 
 `expense_shares` é o que permite "quem não bebeu não paga a cerveja": cada gasto carrega
@@ -133,3 +137,18 @@ todas as tabelas já carregam `trip_id`.
 schema desde o começo custa quase nada agora e evita uma migração destrutiva depois.
 
 **Consequência:** o repositório sempre recebe um `tripId`; hoje ele vem de `getOrCreateDefaultTrip()`.
+
+### ADR-006 — Pagamento é entidade, não marcação na transferência
+
+**Decisão:** os acertos já pagos vivem na tabela `settlements`, como fato próprio. A transferência
+sugerida não guarda estado nenhum.
+
+**Por quê:** a transferência sugerida é **derivada** dos saldos e muda toda vez que alguém lança um
+gasto — ela não existe de forma estável para carregar uma flag "pago". Ligar a flag a algo que se
+recalcula levaria a marcações apontando para transferências que não existem mais. O pagamento, ao
+contrário, é um fato imutável: fulano transferiu tanto para sicrano em tal momento.
+
+**Consequência:** os saldos passam a somar `+ pagamentos_feitos − pagamentos_recebidos`, e o acerto
+simplesmente recalcula o que falta a partir deles — o algoritmo guloso não precisou de nenhuma
+alteração. A invariante de soma zero continua valendo, porque todo pagamento move a mesma quantia
+entre duas pessoas. Excluir um pagamento reverte o efeito naturalmente, sem lógica de desfazer.

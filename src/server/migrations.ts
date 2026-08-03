@@ -64,4 +64,37 @@ export const MIGRATIONS: Migration[] = [
          ON expense_shares (participant_id)`,
     ],
   },
+
+  {
+    name: '002_settlements',
+    statements: [
+      // Pagamentos entre duas pessoas (spec 013).
+      //
+      // Entidade própria, e não uma flag na transferência sugerida: a
+      // transferência é derivada dos saldos e muda a cada gasto lançado, então
+      // não existe de forma estável para carregar estado. O que é fato é o
+      // pagamento.
+      `CREATE TABLE IF NOT EXISTS settlements (
+         id                  TEXT PRIMARY KEY,
+         trip_id             TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+         from_participant_id TEXT NOT NULL REFERENCES participants(id),
+         to_participant_id   TEXT NOT NULL REFERENCES participants(id),
+         amount_cents        INTEGER NOT NULL CHECK (amount_cents > 0),
+         paid_at             TEXT NOT NULL,
+         note                TEXT,
+         created_at          TEXT NOT NULL,
+         CHECK (from_participant_id <> to_participant_id)
+       )`,
+
+      `CREATE INDEX IF NOT EXISTS idx_settlements_trip_paid
+         ON settlements (trip_id, paid_at DESC)`,
+
+      // Usado para barrar a remoção de quem tem pagamento registrado (RF-001-07).
+      `CREATE INDEX IF NOT EXISTS idx_settlements_from
+         ON settlements (from_participant_id)`,
+
+      `CREATE INDEX IF NOT EXISTS idx_settlements_to
+         ON settlements (to_participant_id)`,
+    ],
+  },
 ]

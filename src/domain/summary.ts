@@ -3,16 +3,20 @@
 import {
   computeAveragePerParticipant,
   computeBalances,
+  computeSettledTotal,
   computeTotal,
 } from './balances'
-import { computeSettlement } from './settlement'
-import type { Expense, Participant, TripSummary } from './types'
+import { computeSettlement, totalToTransfer } from './settlement'
+import type { Expense, Participant, Settlement, TripSummary } from './types'
 
 export function computeTripSummary(
   participants: Participant[],
   expenses: Expense[],
+  settlements: Settlement[] = [],
 ): TripSummary {
-  const balances = computeBalances(participants, expenses)
+  const balances = computeBalances(participants, expenses, settlements)
+  const transfers = computeSettlement(balances)
+
   return {
     totalCents: computeTotal(expenses),
     averagePerParticipantCents: computeAveragePerParticipant(
@@ -20,6 +24,8 @@ export function computeTripSummary(
       participants.length,
     ),
     balances,
-    transfers: computeSettlement(balances),
+    transfers,
+    settledCents: computeSettledTotal(settlements),
+    remainingCents: totalToTransfer(transfers),
   }
 }

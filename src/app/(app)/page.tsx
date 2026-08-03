@@ -51,6 +51,28 @@ export default function ResumoPage() {
                   pagou <Money cents={balance.paidCents} /> · deve{' '}
                   <Money cents={balance.owedCents} />
                 </p>
+                {/* Só aparece para quem tem acerto registrado, para não poluir
+                    a linha de quem não tem (spec 013). Em cinza, como a linha
+                    de cima: neste app a cor significa direção do saldo, e usar
+                    verde aqui daria sinal trocado para quem está a pagar. */}
+                {(balance.settlementsPaidCents > 0 ||
+                  balance.settlementsReceivedCents > 0) && (
+                  <p className="text-xs text-slate-500">
+                    {balance.settlementsPaidCents > 0 && (
+                      <>
+                        acertou <Money cents={balance.settlementsPaidCents} />
+                      </>
+                    )}
+                    {balance.settlementsPaidCents > 0 &&
+                      balance.settlementsReceivedCents > 0 &&
+                      ' · '}
+                    {balance.settlementsReceivedCents > 0 && (
+                      <>
+                        recebeu <Money cents={balance.settlementsReceivedCents} />
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
               <div className="shrink-0 text-right">
                 <Money
