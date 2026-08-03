@@ -1,0 +1,54 @@
+name: Migrar banco de produção
+
+# O app aplica as migrações sozinho no primeiro acesso (ensureSchema em
+# src/server/db.ts), então este workflow NÃO é obrigatório para o deploy
+# funcionar. Ele existe para falhar cedo: sem ele, um erro de schema só
+# apareceria quando a primeira pessoa do grupo abrisse o app e levasse um 500.
+#
+# Roda em paralelo com o deploy da Vercel, e isso é seguro: as migrações são
+# idempotentes (CREATE TABLE IF NOT EXISTS + tabela de controle), então não há
+# corrida possível entre este job e o app subindo.
+
+on:
+  push:
+    branches: [main]
+    # Só quando o schema ou o mecanismo de migração muda.
+    paths:
+      - 'src/server/migrations.ts'
+      - 'src/server/db.ts'
+      - 'scripts/migrate.mjs'
+      - '.github/workflows/migrate.yml'
+  workflow_dispatch:
+
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # >= 22.18: o script de migração usa o type stripping nativo do Node
+          # para ler o schema direto de src/server/migrations.ts, sem duplicar.
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Conferir se os secrets estão configurados
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$DATABASE_AUTH_TOKEN" ]; then
+            echo "::error::Configure os secrets DATABASE_URL e DATABASE_AUTH_TOKEN em Settings → Secrets and variables → Actions."
+            echo "Sem eles a migração rodaria contra um arquivo local descartável e passaria sem fazer nada — pior que falhar."
+            exit 1
+          fi
+
+      - name: Aplicar migrações no Turso
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_AUTH_TOKEN: ${{ secrets.DATABASE_AUTH_TOKEN }}
+        run: npm run db:migrate
