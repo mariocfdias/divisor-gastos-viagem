@@ -65,8 +65,14 @@ SQL e o mesmo driver — muda só a URL.
 
 **1. Crie o banco**
 
+Pelo navegador, em [turso.tech](https://turso.tech): crie a conta, crie um banco, copie a **URL**
+(`libsql://…`) e gere um **token**. É o caminho mais curto, já que você vai precisar do navegador
+para a Vercel de qualquer forma.
+
+Se preferir o terminal:
+
 ```bash
-npm i -g @tursodatabase/cli
+npm i -g turso
 turso auth signup
 turso db create divisor-gastos
 turso db show divisor-gastos --url          # → DATABASE_URL
